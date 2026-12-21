@@ -220,7 +220,7 @@ export default function ChapterWiseTestsPage() {
   const [selectedSubject, setSelectedSubject] = useState<"All" | "Biology" | "Physics" | "Chemistry">("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [testsList, setTestsList] = useState<TestItem[]>(defaultMockTests);
+  const [testsList, setTestsList] = useState<TestItem[]>([]);
 
   const { user } = useStudentAuth();
   const { handleCheckout } = useCheckout();
@@ -253,8 +253,8 @@ export default function ChapterWiseTestsPage() {
               description: p.description || `${p.title} - Official NEET Pattern Chapter Test Paper`,
             }));
 
-            // Merge dynamic tests with defaults
-            setTestsList([...mappedDynamic, ...defaultMockTests]);
+            // Show ONLY live uploaded tests (no placeholder mocks)
+            setTestsList(mappedDynamic);
           }
         }
       } catch (err) {
@@ -290,7 +290,7 @@ export default function ChapterWiseTestsPage() {
       if (test.pdfId) {
         window.location.href = `/secure-reader?pdfId=${encodeURIComponent(test.pdfId)}`;
       } else {
-        window.location.href = `/chapters`;
+        window.location.href = `/questions`;
       }
       return;
     }

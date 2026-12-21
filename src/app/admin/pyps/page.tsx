@@ -32,7 +32,7 @@ interface PYPItem {
   created_at: string;
 }
 
-const years = ["2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015"];
+const years = Array.from({ length: 2026 - 1988 + 1 }, (_, i) => String(2026 - i));
 
 export default function AdminPYPsPage() {
   const [pypsList, setPypsList] = useState<PYPItem[]>([]);
@@ -41,10 +41,9 @@ export default function AdminPYPsPage() {
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Form State
-  const [examYear, setExamYear] = useState("2024");
-  const [title, setTitle] = useState("NEET UG 2024 Question Paper with NCERT Solutions");
-  const [sectionType, setSectionType] = useState<"Full NEET Paper" | "Biology" | "Physics" | "Chemistry">("Full NEET Paper");
+  // Form State (Combined Paper by Year: 1988 - 2026)
+  const [examYear, setExamYear] = useState("2025");
+  const [title, setTitle] = useState("NEET UG 2025 Official Question Paper with Solutions");
   const [questionsCount, setQuestionsCount] = useState("200");
   const [totalMarks, setTotalMarks] = useState("720");
   const [durationMinutes, setDurationMinutes] = useState("200");
@@ -87,7 +86,8 @@ export default function AdminPYPsPage() {
 
   const handleYearChange = (yr: string) => {
     setExamYear(yr);
-    setTitle(`NEET UG ${yr} Official Question Paper with NCERT Solutions`);
+    const label = Number(yr) < 2013 ? "AIPMT" : "NEET UG";
+    setTitle(`${label} ${yr} Official Question Paper with Solutions`);
   };
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -157,9 +157,9 @@ export default function AdminPYPsPage() {
           noteType: "pyp",
           targetSection: "pyp",
           classLevel: "NEET Special",
-          subject: sectionType === "Full NEET Paper" ? "Biology" : sectionType,
-          unit: `NEET ${examYear} Solved Paper`,
-          subHeading: `NEET ${examYear} • ${sectionType}`,
+          subject: "Biology",
+          unit: `${Number(examYear) < 2013 ? "AIPMT" : "NEET"} ${examYear} Combined Paper`,
+          subHeading: `${Number(examYear) < 2013 ? "AIPMT" : "NEET"} ${examYear} • Combined Paper`,
           yearsCovered: examYear,
           questionsCount: Number(questionsCount || 200),
           totalMarks: Number(totalMarks || 720),
@@ -274,11 +274,11 @@ export default function AdminPYPsPage() {
         )}
 
         <form onSubmit={handleUpload} className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 1. Exam Year */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 1. Exam Year (1988 - 2026) */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Exam Year *
+                Exam Year (1988 – 2026) *
               </label>
               <select
                 value={examYear}
@@ -287,30 +287,13 @@ export default function AdminPYPsPage() {
               >
                 {years.map((y) => (
                   <option key={y} value={y}>
-                    NEET {y}
+                    {Number(y) < 2013 ? `AIPMT ${y}` : `NEET ${y}`}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* 2. Paper Section / Type */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Section / Paper Type *
-              </label>
-              <select
-                value={sectionType}
-                onChange={(e) => setSectionType(e.target.value as any)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#016737]"
-              >
-                <option value="Full NEET Paper">Full NEET Paper (PCB)</option>
-                <option value="Biology">Biology Section</option>
-                <option value="Physics">Physics Section</option>
-                <option value="Chemistry">Chemistry Section</option>
-              </select>
-            </div>
-
-            {/* 3. Paper Title */}
+            {/* 2. Paper Title */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Paper Display Title *

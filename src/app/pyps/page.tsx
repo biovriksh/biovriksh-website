@@ -228,35 +228,14 @@ const defaultPYPList: PYPItem[] = [
 
 const availableYears = [
   "All Years",
-  "2024",
-  "2023",
-  "2022",
-  "2021",
-  "2020",
-  "2019",
-  "2018",
-  "2017",
-  "2016",
-  "2015",
-] as const;
+  ...Array.from({ length: 2026 - 1988 + 1 }, (_, i) => String(2026 - i)),
+];
 
 function PYPsContent() {
   const searchParams = useSearchParams();
-  const initialTypeParam = searchParams.get("type");
   const initialYearParam = searchParams.get("year");
 
   const [selectedYear, setSelectedYear] = useState<string>(initialYearParam || "All Years");
-  const [selectedType, setSelectedType] = useState<string>(
-    initialTypeParam?.toLowerCase() === "biology"
-      ? "Biology"
-      : initialTypeParam?.toLowerCase() === "physics"
-      ? "Physics"
-      : initialTypeParam?.toLowerCase() === "chemistry"
-      ? "Chemistry"
-      : initialTypeParam?.toLowerCase() === "full"
-      ? "Full NEET Paper"
-      : "All Papers"
-  );
   const [searchQuery, setSearchQuery] = useState("");
   const [livePdfs, setLivePdfs] = useState<any[]>([]);
 
@@ -283,30 +262,26 @@ function PYPsContent() {
 
   // Show only live database PYP PDFs (no hardcoded placeholders)
   const combinedPYPs: PYPItem[] = livePdfs.map((p: any) => {
-    const yearMatch = (p.years_covered || p.title || "").match(/20\d{2}/);
+    const yearMatch = (p.years_covered || p.title || "").match(/(19\d{2}|20\d{2})/);
     const parsedYear = yearMatch ? Number(yearMatch[0]) : new Date().getFullYear();
     return {
       id: p.id,
       pdfId: p.id,
       year: parsedYear,
       title: p.title,
-      paperType:
-        p.subject === "Biology" || p.subject === "Physics" || p.subject === "Chemistry"
-          ? p.subject
-          : "Full NEET Paper",
+      paperType: "Full NEET Paper",
       totalQuestions: p.questions_count || 200,
       totalMarks: p.total_marks || 720,
       durationMinutes: p.duration_minutes || 200,
       isFree: Boolean(p.is_free),
       thumbnailUrl: p.thumbnail_url || undefined,
       description: p.description || p.sub_heading || "",
-      tags: p.years_covered ? [p.years_covered] : [`NEET ${parsedYear}`],
+      tags: p.years_covered ? [p.years_covered] : [`${parsedYear < 2013 ? "AIPMT" : "NEET"} ${parsedYear}`],
     };
   });
 
   const filteredPYPs = combinedPYPs.filter((p) => {
     if (selectedYear !== "All Years" && String(p.year) !== selectedYear) return false;
-    if (selectedType !== "All Papers" && p.paperType !== selectedType) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return (
@@ -330,60 +305,33 @@ function PYPsContent() {
               Previous Year Papers (PYP&apos;s)
             </h1>
             <p className="text-gray-500 text-xs sm:text-sm">
-              Official NEET UG solved papers from 2015 to 2024. NEET 2024 sample is free!
+              Official combined NEET / AIPMT solved papers from 1988 to 2026.
             </p>
           </div>
 
-          {/* ═══ FILTER BAR: GROUPED ACCORDING TO YEAR ═══ */}
+          {/* ═══ FILTER BAR: YEAR ONLY (1988 – 2026) ═══ */}
           <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-xs mb-8 space-y-4">
-            {/* Year Selector */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider shrink-0">
                   Select Exam Year:
                 </span>
-                <span className="text-xs font-semibold text-[#016737]">
-                  10-Year Archive (2015 – 2024)
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="px-4 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#016737] cursor-pointer"
+                >
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr === "All Years"
+                        ? "All Years (1988 – 2026)"
+                        : `${Number(yr) < 2013 ? "AIPMT" : "NEET"} ${yr}`}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-xs font-semibold text-[#016737] hidden sm:inline">
+                  Combined Papers • 1988 – 2026 Archive
                 </span>
-              </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                {availableYears.map((yr) => (
-                  <button
-                    key={yr}
-                    onClick={() => setSelectedYear(yr)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
-                      selectedYear === yr
-                        ? "bg-[#016737] text-white shadow-xs font-black"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}
-                  >
-                    {yr}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Subject / Paper Type & Search */}
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-3 border-t border-gray-100">
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-1 shrink-0">
-                  Section:
-                </span>
-                {(["All Papers", "Full NEET Paper", "Biology", "Physics", "Chemistry"] as const).map(
-                  (type) => (
-                    <button
-                      key={type}
-                      onClick={() => setSelectedType(type)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
-                        selectedType === type
-                          ? "bg-gray-900 text-white font-black"
-                          : "text-gray-600 hover:text-gray-900 bg-gray-50"
-                      }`}
-                    >
-                      {type}
-                    </button>
-                  )
-                )}
               </div>
 
               {/* Search */}
@@ -391,10 +339,10 @@ function PYPsContent() {
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search papers..."
+                  placeholder="Search year or paper..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#016737]"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#016737]"
                 />
               </div>
             </div>
@@ -447,10 +395,7 @@ function PYPsContent() {
                     {/* Status badges overlaid on image */}
                     <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                       <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white border border-white/20">
-                        NEET {paper.year}
-                      </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-emerald-300 border border-emerald-400/20">
-                        {paper.paperType}
+                        {paper.year < 2013 ? `AIPMT ${paper.year}` : `NEET ${paper.year}`}
                       </span>
                     </div>
 
