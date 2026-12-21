@@ -114,12 +114,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navItems = [
     { name: "Dashboard Overview", href: "/admin", icon: LayoutDashboard },
+    { name: "Study Notes", href: "/admin/notes", icon: FileText },
     { name: "Per Topic Questions", href: "/admin/questions", icon: HelpCircle },
     { name: "Annotated NCERT", href: "/admin/annotated-ncert", icon: BookOpen },
     { name: "PYP's by Year", href: "/admin/pyps", icon: Calendar },
     { name: "Chapter Tests", href: "/admin/tests", icon: FileCheck2 },
-    { name: "Chapters & Notes", href: "/admin/chapters", icon: FolderTree },
-    { name: "Mindmaps & PDFs", href: "/admin/pdfs", icon: FileText },
     { name: "Subscriptions & Sales", href: "/admin/orders", icon: ShoppingCart },
     { name: "Student Directory", href: "/admin/students", icon: Users },
   ];

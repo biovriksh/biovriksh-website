@@ -323,7 +323,15 @@ export default function Navbar() {
                 Questions
               </a>
 
-              {/* 5. Annotated NCERT */}
+              {/* 5. Notes */}
+              <a
+                href="/notes"
+                className="text-xs xl:text-sm font-semibold text-[#4B5563] hover:text-[#016737] transition-colors duration-200 whitespace-nowrap"
+              >
+                Notes
+              </a>
+
+              {/* 6. Annotated NCERT */}
               <a
                 href="/annotated-ncert"
                 className="text-xs xl:text-sm font-semibold text-[#4B5563] hover:text-[#016737] transition-colors duration-200 whitespace-nowrap"
@@ -451,7 +459,16 @@ export default function Navbar() {
                 Questions
               </a>
 
-              {/* 5. Mobile Annotated NCERT */}
+              {/* 5. Mobile Notes */}
+              <a
+                href="/notes"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-4 py-2.5 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50"
+              >
+                Notes
+              </a>
+
+              {/* 6. Mobile Annotated NCERT */}
               <a
                 href="/annotated-ncert"
                 onClick={() => setMobileMenuOpen(false)}

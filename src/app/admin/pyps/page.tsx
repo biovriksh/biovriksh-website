@@ -539,11 +539,10 @@ export default function AdminPYPsPage() {
                     <td className="p-3.5 text-right space-x-2">
                       <button
                         onClick={() => handleToggleRecent(item.id, item.is_recent)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
-                          item.is_recent
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${item.is_recent
                             ? "bg-orange-50 border-orange-200 text-orange-600 hover:bg-orange-100"
                             : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
-                        }`}
+                          }`}
                         title={item.is_recent ? "Remove from Homepage Recent" : "Pin to Homepage Recent"}
                       >
                         <Flame className={`w-3 h-3 ${item.is_recent ? "text-orange-500 fill-orange-500" : "text-slate-400"}`} />
