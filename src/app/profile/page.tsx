@@ -348,17 +348,17 @@ export default function StudentProfilePage() {
                   NEET 2026 Target
                 </span>
                 <h4 className="text-sm font-extrabold text-gray-900 mt-1">
-                  Complete 38-Chapter High Yield Notes
+                  Per Topic Questions &amp; Study Notes
                 </h4>
                 <p className="text-xs text-gray-600 mt-0.5">
-                  Handcrafted NCERT line-by-line summaries with 3D diagrams.
+                  Practice chapter-wise topics, MCQs, and solutions across Biology, Physics &amp; Chemistry.
                 </p>
               </div>
               <a
-                href="/chapters"
+                href="/questions"
                 className="px-4 py-2 rounded-xl bg-[#016737] text-white text-xs font-bold whitespace-nowrap hover:bg-[#014d29] transition-colors shrink-0"
               >
-                Explore Chapters
+                Explore Questions
               </a>
             </div>
           </motion.div>
@@ -383,10 +383,10 @@ export default function StudentProfilePage() {
             </div>
 
             <a
-              href="/chapters"
+              href="/questions"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#016737] hover:underline"
             >
-              <span>Browse All Chapters</span>
+              <span>Browse All Questions</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </a>
           </div>

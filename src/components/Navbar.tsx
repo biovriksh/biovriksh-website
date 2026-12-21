@@ -112,10 +112,10 @@ export default function Navbar() {
             {/* RIGHT: SEARCH & LOGIN / PROFILE */}
             <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto relative z-20 translate-y-1.5 sm:translate-y-2">
               <a
-                href="/chapters"
+                href="/questions"
                 className="p-1.5 rounded-full text-[#2B2F2C] hover:text-[#016737] hover:bg-[#F8F9FA] transition-colors"
-                aria-label="Search notes"
-                title="Search notes"
+                aria-label="Search questions"
+                title="Search questions"
               >
                 <Search className="w-4 h-4 stroke-[2]" />
               </a>

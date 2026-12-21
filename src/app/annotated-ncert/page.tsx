@@ -347,26 +347,22 @@ function AnnotatedNcertContent() {
     loadLiveAnnotatedPDFs();
   }, []);
 
-  // Merge live database PDFs with starter structured syllabus
-  const combinedChapters = defaultAnnotatedSyllabus.map((ch) => {
-    const matched = livePdfs.find(
-      (p) =>
-        p.class_level === ch.classLevel &&
-        p.subject?.toLowerCase() === ch.subject.toLowerCase() &&
-        p.title.toLowerCase().includes(ch.chapterTitle.toLowerCase())
-    );
-    if (matched) {
-      return {
-        ...ch,
-        pdfId: matched.id,
-        isFree: matched.is_free,
-        thumbnailUrl: matched.thumbnail_url || ch.thumbnailUrl,
-        totalPages: matched.page_count || ch.totalPages,
-        highlightText: matched.highlight_text || ch.highlightText,
-      };
-    }
-    return ch;
-  });
+  // Show only live database Annotated NCERT PDFs (no hardcoded placeholders)
+  const combinedChapters: AnnotatedChapterItem[] = livePdfs.map((p: any, idx: number) => ({
+    id: p.id,
+    pdfId: p.id,
+    chapterNumber: idx + 1,
+    chapterTitle: p.title,
+    subject: (p.subject as "Biology" | "Physics" | "Chemistry") || "Biology",
+    classLevel: (p.class_level as "Class 11" | "Class 12") || "Class 11",
+    unit: p.unit || p.sub_heading || "Annotated NCERT",
+    yearsCovered: p.years_covered || "NEET",
+    solvedQuestions: p.questions_count || 0,
+    totalPages: p.page_count || 12,
+    isFree: Boolean(p.is_free),
+    thumbnailUrl: p.thumbnail_url || undefined,
+    highlightText: p.highlight_text || p.description || "",
+  }));
 
   const filteredChapters = combinedChapters.filter((ch) => {
     if (ch.classLevel !== selectedClass) return false;

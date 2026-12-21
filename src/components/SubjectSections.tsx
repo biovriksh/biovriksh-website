@@ -314,13 +314,9 @@ export default function SubjectSections() {
         );
         const recentFiltered = subjectLivePdfs.filter((p) => p.is_recent === true);
 
-        // Display recent PDFs if any toggled, or latest live subject PDFs, or fallback defaults
+        // Display ONLY live database PDFs (no hardcoded placeholder cards)
         const displayCards: RecentPDFCard[] =
-          recentFiltered.length > 0
-            ? recentFiltered
-            : subjectLivePdfs.length > 0
-            ? subjectLivePdfs
-            : subj.defaultPdfs;
+          recentFiltered.length > 0 ? recentFiltered : subjectLivePdfs;
 
         return (
           <section
@@ -402,7 +398,17 @@ export default function SubjectSections() {
                 scrollbarColor: `${subj.accentColor}40 transparent`,
               }}
             >
-              {displayCards.map((card, idx) => (
+              {displayCards.length === 0 ? (
+                <div className="w-full py-10 px-6 rounded-2xl border border-dashed border-gray-200 bg-gray-50/70 text-center">
+                  <p className="text-sm font-bold text-gray-500">
+                    No {subj.name} PDFs uploaded yet.
+                  </p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Upload from Admin Panel and toggle &ldquo;Recent&rdquo; to show them here.
+                  </p>
+                </div>
+              ) : (
+                displayCards.map((card, idx) => (
                 <motion.div
                   key={card.id || idx}
                   whileHover={{ y: -4 }}
@@ -489,7 +495,8 @@ export default function SubjectSections() {
                     </div>
                   </div>
                 </motion.div>
-              ))}
+              ))
+              )}
             </div>
           </section>
         );

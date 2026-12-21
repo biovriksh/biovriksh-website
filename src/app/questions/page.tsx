@@ -295,8 +295,7 @@ function QuestionsPageContent() {
   const sourceChapters: ChapterGroup[] =
     liveForFilter.length > 0
       ? liveForFilter
-      : matchingUnassigned.length > 0
-      ? matchingUnassigned.map((p, idx) => ({
+      : matchingUnassigned.map((p, idx) => ({
           id: `unassigned-${p.id}`,
           name: p.title,
           subject: p.subject,
@@ -315,10 +314,7 @@ function QuestionsPageContent() {
               thumbnail_url: p.thumbnail_url,
             },
           ],
-        }))
-      : fallbackChapters.filter(
-          (ch) => ch.class_level === selectedClass && ch.subject === selectedSubject
-        );
+        }));
 
   const filteredChapters = sourceChapters.filter((ch) => {
     if (!searchQuery.trim()) return true;

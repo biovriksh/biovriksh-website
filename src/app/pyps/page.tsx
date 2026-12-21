@@ -281,23 +281,27 @@ function PYPsContent() {
     loadLivePYPs();
   }, []);
 
-  // Merge live database PDFs if present
-  const combinedPYPs = defaultPYPList.map((paper) => {
-    const matched = livePdfs.find(
-      (p) =>
-        p.years_covered?.includes(String(paper.year)) ||
-        p.title.toLowerCase().includes(String(paper.year))
-    );
-    if (matched) {
-      return {
-        ...paper,
-        pdfId: matched.id,
-        isFree: matched.is_free,
-        thumbnailUrl: matched.thumbnail_url || paper.thumbnailUrl,
-        title: matched.title,
-      };
-    }
-    return paper;
+  // Show only live database PYP PDFs (no hardcoded placeholders)
+  const combinedPYPs: PYPItem[] = livePdfs.map((p: any) => {
+    const yearMatch = (p.years_covered || p.title || "").match(/20\d{2}/);
+    const parsedYear = yearMatch ? Number(yearMatch[0]) : new Date().getFullYear();
+    return {
+      id: p.id,
+      pdfId: p.id,
+      year: parsedYear,
+      title: p.title,
+      paperType:
+        p.subject === "Biology" || p.subject === "Physics" || p.subject === "Chemistry"
+          ? p.subject
+          : "Full NEET Paper",
+      totalQuestions: p.questions_count || 200,
+      totalMarks: p.total_marks || 720,
+      durationMinutes: p.duration_minutes || 200,
+      isFree: Boolean(p.is_free),
+      thumbnailUrl: p.thumbnail_url || undefined,
+      description: p.description || p.sub_heading || "",
+      tags: p.years_covered ? [p.years_covered] : [`NEET ${parsedYear}`],
+    };
   });
 
   const filteredPYPs = combinedPYPs.filter((p) => {
@@ -514,7 +518,7 @@ function PYPsContent() {
                         href={
                           paper.pdfId
                             ? `/secure-reader?pdfId=${encodeURIComponent(paper.pdfId)}&title=${encodeURIComponent(paper.title)}`
-                            : `/chapters`
+                            : `/questions`
                         }
                         className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-[#016737] hover:bg-[#014d29] text-white flex items-center justify-center gap-2 transition duration-200 shadow-xs cursor-pointer"
                       >
