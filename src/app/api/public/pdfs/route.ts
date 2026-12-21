@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const isFresh = searchParams.get("fresh") === "1";
+
     const supabaseAdmin = createAdminClient();
     const { data: pdfs, error } = await supabaseAdmin
       .from("pdfs")
@@ -22,7 +24,9 @@ export async function GET() {
       { success: true, pdfs: pdfs || [] },
       {
         headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          "Cache-Control": isFresh
+            ? "no-store, no-cache, must-revalidate"
+            : "public, s-maxage=30, stale-while-revalidate=60",
         },
       }
     );

@@ -122,19 +122,21 @@ export default function AdminPDFsPage() {
         });
 
         const urlJson = await urlRes.json();
-        if (urlJson.success && urlJson.signedUrl) {
-          const uploadRes = await fetch(urlJson.signedUrl, {
-            method: "PUT",
-            headers: { "Content-Type": thumbnailFile.type || "image/png" },
-            body: thumbnailFile,
-          });
-
-          if (uploadRes.ok) {
-            thumbnailUrl = urlJson.publicUrl;
-          } else {
-            console.warn("Thumbnail upload failed, status:", uploadRes.status);
-          }
+        if (!urlRes.ok || !urlJson.success || !urlJson.signedUrl) {
+          throw new Error(urlJson.error || "Failed to get cover image upload URL.");
         }
+
+        const uploadRes = await fetch(urlJson.signedUrl, {
+          method: "PUT",
+          headers: { "Content-Type": thumbnailFile.type || "image/png" },
+          body: thumbnailFile,
+        });
+
+        if (!uploadRes.ok) {
+          throw new Error(`Cover image upload failed (HTTP ${uploadRes.status}).`);
+        }
+
+        thumbnailUrl = urlJson.publicUrl;
       }
 
       // 2. Upload PDF Document if new file selected
@@ -150,19 +152,21 @@ export default function AdminPDFsPage() {
         });
 
         const urlJson = await urlRes.json();
-        if (urlJson.success && urlJson.signedUrl) {
-          const uploadRes = await fetch(urlJson.signedUrl, {
-            method: "PUT",
-            headers: { "Content-Type": pdfFile.type || "application/pdf" },
-            body: pdfFile,
-          });
-
-          if (uploadRes.ok) {
-            filePath = urlJson.path;
-          } else {
-            console.warn("PDF upload failed, status:", uploadRes.status);
-          }
+        if (!urlRes.ok || !urlJson.success || !urlJson.signedUrl) {
+          throw new Error(urlJson.error || "Failed to get PDF upload URL.");
         }
+
+        const uploadRes = await fetch(urlJson.signedUrl, {
+          method: "PUT",
+          headers: { "Content-Type": pdfFile.type || "application/pdf" },
+          body: pdfFile,
+        });
+
+        if (!uploadRes.ok) {
+          throw new Error(`PDF document upload failed (HTTP ${uploadRes.status}).`);
+        }
+
+        filePath = urlJson.path;
       }
 
       if (editingPdf) {
@@ -223,7 +227,7 @@ export default function AdminPDFsPage() {
             pageCount,
             isRecent,
             thumbnailUrl: thumbnailUrl || "/hero_premium_clean.png",
-            filePath: filePath || `notes_${Date.now()}.pdf`,
+            filePath: filePath,
           }),
         });
 

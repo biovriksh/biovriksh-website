@@ -1,6 +1,14 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+function sanitizeNoteType(noteType?: string | null): string {
+  if (!noteType) return "paid";
+  if (noteType === "questions") return "chapter";
+  if (noteType === "pyp") return "test";
+  const allowed = ["paid", "free", "short", "chapter", "test", "annotated_ncert"];
+  return allowed.includes(noteType) ? noteType : "paid";
+}
+
 export async function POST(req: Request) {
   try {
     const supabaseAdmin = createAdminClient();
@@ -51,7 +59,7 @@ export async function POST(req: Request) {
       const pdfFile = formData.get("pdfFile") as File | null;
 
       if (formData.get("thumbnailUrl")) {
-        thumbnailUrl = (formData.get("thumbnailUrl") as string);
+        thumbnailUrl = formData.get("thumbnailUrl") as string;
       }
 
       // 1. Upload Thumbnail Image on Server using Service Role Key
@@ -67,19 +75,22 @@ export async function POST(req: Request) {
             upsert: true,
           });
 
-        if (thumbUpload) {
-          const { data: publicUrlData } = supabaseAdmin.storage
-            .from("pdf-thumbnails")
-            .getPublicUrl(thumbName);
-          thumbnailUrl = publicUrlData.publicUrl;
-        } else {
+        if (thumbErr || !thumbUpload) {
           console.error("Server thumbnail upload error:", thumbErr);
+          return NextResponse.json(
+            { success: false, error: `Thumbnail upload failed: ${thumbErr?.message || "Unknown storage error"}` },
+            { status: 500 }
+          );
         }
+
+        const { data: publicUrlData } = supabaseAdmin.storage
+          .from("pdf-thumbnails")
+          .getPublicUrl(thumbName);
+        thumbnailUrl = publicUrlData.publicUrl;
       }
 
       // 2. Upload Private PDF Document on Server using Service Role Key
       if (pdfFile && pdfFile.size > 0) {
-        const pdfExt = pdfFile.name.split(".").pop() || "pdf";
         const uniqueFileName = `${Date.now()}_${pdfFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
         const pdfBuffer = Buffer.from(await pdfFile.arrayBuffer());
 
@@ -90,14 +101,23 @@ export async function POST(req: Request) {
             upsert: true,
           });
 
-        if (pdfUpload) {
-          filePath = pdfUpload.path;
-        } else {
+        if (pdfErr || !pdfUpload) {
           console.error("Server PDF file upload error:", pdfErr);
+          return NextResponse.json(
+            { success: false, error: `PDF upload failed: ${pdfErr?.message || "Unknown storage error"}` },
+            { status: 500 }
+          );
         }
+
+        filePath = pdfUpload.path;
+      } else {
+        return NextResponse.json(
+          { success: false, error: "Please attach a valid PDF file." },
+          { status: 400 }
+        );
       }
     } else {
-      // JSON Payload handling fallback
+      // JSON Payload handling (after direct client-to-Supabase signed URL upload)
       const body = await req.json();
       title = body.title || "";
       description = body.description || "";
@@ -117,19 +137,19 @@ export async function POST(req: Request) {
       isRecent = Boolean(body.isRecent);
       isFreeExplicit = Boolean(body.isFree);
       thumbnailUrl = body.thumbnailUrl || "/hero_premium_clean.png";
-      filePath = body.filePath || `notes_${Date.now()}.pdf`;
+      filePath = body.filePath || "";
     }
 
     if (!title.trim()) {
       return NextResponse.json({ success: false, error: "Title is required." }, { status: 400 });
     }
 
-    const isActuallyFree = isFreeExplicit || noteType === "free" || noteType === "short" || price === 0;
+    if (!filePath) {
+      return NextResponse.json({ success: false, error: "PDF file upload path is missing." }, { status: 400 });
+    }
 
-    // Sanitize note_type to match Postgres database check constraint
-    let safeNoteType = noteType;
-    if (noteType === "questions") safeNoteType = "chapter";
-    else if (noteType === "pyp") safeNoteType = "test";
+    const isActuallyFree = isFreeExplicit || noteType === "free" || noteType === "short" || price === 0;
+    const safeNoteType = sanitizeNoteType(noteType);
 
     // 3. Insert PDF record into Supabase Database
     const newPdfRow: any = {
@@ -141,7 +161,7 @@ export async function POST(req: Request) {
       title: title.trim(),
       description: description.trim(),
       thumbnail_url: thumbnailUrl,
-      file_path: filePath || `notes_${Date.now()}.pdf`,
+      file_path: filePath,
       is_free: isActuallyFree,
       price: isActuallyFree ? 0 : price,
       is_active: true,

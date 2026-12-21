@@ -2,414 +2,331 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import { motion } from "framer-motion";
 import {
   FileText,
   Search,
-  CheckCircle2,
   Lock,
-  Sparkles,
-  BookOpen,
-  ChevronRight,
-  Flame,
-  ArrowRight,
   Dna,
   Atom,
   FlaskConical,
-  HelpCircle,
-  Download
+  ArrowLeft,
+  FolderOpen,
+  BookOpen,
+  ChevronRight,
+  Loader2,
 } from "lucide-react";
 
-interface ChapterQuestionItem {
+interface TopicPDF {
   id: string;
-  chapterNumber: number;
-  chapterTitle: string;
-  subject: "Physics" | "Chemistry" | "Biology";
-  classLevel: "Class 11" | "Class 12";
-  unit: string;
-  questionsCount: number;
-  pageCount: number;
-  isFree: boolean;
-  pdfId?: string;
-  thumbnailUrl?: string;
-  description: string;
+  chapter_id?: string | null;
+  title: string;
+  sub_heading?: string | null;
+  class_level: string;
+  subject: string;
+  questions_count?: number;
+  page_count?: number;
+  is_free: boolean;
+  thumbnail_url?: string | null;
 }
 
-const defaultSyllabus: ChapterQuestionItem[] = [
-  // ─── BIOLOGY CLASS 11 ───
-  {
-    id: "bio-11-1",
-    chapterNumber: 1,
-    chapterTitle: "The Living World",
-    subject: "Biology",
-    classLevel: "Class 11",
-    unit: "Diversity in Living World",
-    questionsCount: 120,
-    pageCount: 14,
-    isFree: true, // 1st Chapter Free
-    description: "Taxonomic hierarchy, binomial nomenclature, botanical gardens and keys practice questions.",
-  },
-  {
-    id: "bio-11-2",
-    chapterNumber: 2,
-    chapterTitle: "Biological Classification",
-    subject: "Biology",
-    classLevel: "Class 11",
-    unit: "Diversity in Living World",
-    questionsCount: 150,
-    pageCount: 16,
-    isFree: false,
-    description: "5-Kingdom classification, Monera, Protista, Fungi, Viruses, Viroids & Lichens NCERT questions.",
-  },
-  {
-    id: "bio-11-3",
-    chapterNumber: 3,
-    chapterTitle: "Plant Kingdom",
-    subject: "Biology",
-    classLevel: "Class 11",
-    unit: "Diversity in Living World",
-    questionsCount: 180,
-    pageCount: 20,
-    isFree: false,
-    description: "Algae, Bryophytes, Pteridophytes, Gymnosperms, and Angiosperm life cycles with diagrams.",
-  },
-  {
-    id: "bio-11-4",
-    chapterNumber: 4,
-    chapterTitle: "Animal Kingdom",
-    subject: "Biology",
-    classLevel: "Class 11",
-    unit: "Diversity in Living World",
-    questionsCount: 200,
-    pageCount: 22,
-    isFree: false,
-    description: "Non-chordates to chordates: symmetry, coelom, segmentation, and NCERT exemplar questions.",
-  },
-  {
-    id: "bio-11-5",
-    chapterNumber: 5,
-    chapterTitle: "Morphology of Flowering Plants",
-    subject: "Biology",
-    classLevel: "Class 11",
-    unit: "Structural Organisation",
-    questionsCount: 160,
-    pageCount: 18,
-    isFree: false,
-    description: "Root, stem, leaf modifications, inflorescence, flower structure and floral formula questions.",
-  },
-  {
-    id: "bio-11-6",
-    chapterNumber: 6,
-    chapterTitle: "Cell: The Unit of Life",
-    subject: "Biology",
-    classLevel: "Class 11",
-    unit: "Cell Structure and Function",
-    questionsCount: 175,
-    pageCount: 19,
-    isFree: false,
-    description: "Prokaryotic & eukaryotic cell organelles, endomembrane system, ribosomes & cytoskeleton.",
-  },
-  {
-    id: "bio-11-7",
-    chapterNumber: 7,
-    chapterTitle: "Biomolecules",
-    subject: "Biology",
-    classLevel: "Class 11",
-    unit: "Cell Structure and Function",
-    questionsCount: 140,
-    pageCount: 15,
-    isFree: false,
-    description: "Amino acids, proteins, lipids, nucleic acids, and enzyme action kinetics with graphs.",
-  },
+interface ChapterGroup {
+  id: string;
+  name: string;
+  subject: string;
+  class_level: string;
+  order_index: number;
+  topics: TopicPDF[];
+  isDefaultFallback?: boolean;
+}
 
-  // ─── BIOLOGY CLASS 12 ───
+// Fallback syllabus only shown if Supabase has 0 chapters for a class/subject
+const fallbackChapters: ChapterGroup[] = [
   {
-    id: "bio-12-1",
-    chapterNumber: 1,
-    chapterTitle: "Sexual Reproduction in Flowering Plants",
+    id: "fallback-bio-11-1",
+    name: "The Living World",
     subject: "Biology",
-    classLevel: "Class 12",
-    unit: "Reproduction",
-    questionsCount: 190,
-    pageCount: 20,
-    isFree: true, // 1st Chapter Free
-    description: "Microsporogenesis, megasporogenesis, double fertilisation, and seed development questions.",
+    class_level: "Class 11",
+    order_index: 1,
+    isDefaultFallback: true,
+    topics: [
+      {
+        id: "fallback-bio-11-1-q",
+        title: "Questions",
+        sub_heading: "Chapter 1 • 250 Practice MCQs",
+        class_level: "Class 11",
+        subject: "Biology",
+        questions_count: 250,
+        page_count: 14,
+        is_free: true,
+      },
+      {
+        id: "fallback-bio-11-1-a",
+        title: "Answer Key & Solutions",
+        sub_heading: "Step-by-step explanations",
+        class_level: "Class 11",
+        subject: "Biology",
+        questions_count: 250,
+        page_count: 12,
+        is_free: true,
+      },
+    ],
   },
   {
-    id: "bio-12-2",
-    chapterNumber: 2,
-    chapterTitle: "Human Reproduction",
+    id: "fallback-bio-12-1",
+    name: "Sexual Reproduction in Flowering Plants",
     subject: "Biology",
-    classLevel: "Class 12",
-    unit: "Reproduction",
-    questionsCount: 170,
-    pageCount: 18,
-    isFree: false,
-    description: "Male & female reproductive systems, gametogenesis, menstrual cycle, and embryogenesis.",
+    class_level: "Class 12",
+    order_index: 1,
+    isDefaultFallback: true,
+    topics: [
+      {
+        id: "fallback-bio-12-1-q",
+        title: "Questions",
+        sub_heading: "Chapter 1 • 250 Practice MCQs",
+        class_level: "Class 12",
+        subject: "Biology",
+        questions_count: 250,
+        page_count: 18,
+        is_free: true,
+      },
+      {
+        id: "fallback-bio-12-1-a",
+        title: "Answer Key & Solutions",
+        sub_heading: "Step-by-step explanations",
+        class_level: "Class 12",
+        subject: "Biology",
+        questions_count: 250,
+        page_count: 16,
+        is_free: true,
+      },
+    ],
   },
   {
-    id: "bio-12-3",
-    chapterNumber: 3,
-    chapterTitle: "Principles of Inheritance and Variation",
-    subject: "Biology",
-    classLevel: "Class 12",
-    unit: "Genetics and Evolution",
-    questionsCount: 220,
-    pageCount: 24,
-    isFree: false,
-    description: "Mendelian genetics, linkage & recombination, pedigree analysis, and genetic disorders.",
-  },
-  {
-    id: "bio-12-4",
-    chapterNumber: 4,
-    chapterTitle: "Molecular Basis of Inheritance",
-    subject: "Biology",
-    classLevel: "Class 12",
-    unit: "Genetics and Evolution",
-    questionsCount: 240,
-    pageCount: 26,
-    isFree: false,
-    description: "DNA structure, replication, transcription, genetic code, translation, and lac operon.",
-  },
-
-  // ─── PHYSICS CLASS 11 ───
-  {
-    id: "phy-11-1",
-    chapterNumber: 1,
-    chapterTitle: "Units and Measurements",
+    id: "fallback-phy-11-1",
+    name: "Units and Measurements",
     subject: "Physics",
-    classLevel: "Class 11",
-    unit: "Physical World & Measurement",
-    questionsCount: 110,
-    pageCount: 12,
-    isFree: true, // 1st Chapter Free
-    description: "Dimensional analysis, significant figures, Vernier calipers, screw gauge, and error propagation.",
+    class_level: "Class 11",
+    order_index: 1,
+    isDefaultFallback: true,
+    topics: [
+      {
+        id: "fallback-phy-11-1-q",
+        title: "Questions",
+        sub_heading: "Chapter 1 • 250 Practice MCQs",
+        class_level: "Class 11",
+        subject: "Physics",
+        questions_count: 250,
+        page_count: 12,
+        is_free: true,
+      },
+      {
+        id: "fallback-phy-11-1-a",
+        title: "Answer Key & Solutions",
+        sub_heading: "Detailed numerical solutions",
+        class_level: "Class 11",
+        subject: "Physics",
+        questions_count: 250,
+        page_count: 14,
+        is_free: true,
+      },
+    ],
   },
   {
-    id: "phy-11-2",
-    chapterNumber: 2,
-    chapterTitle: "Motion in a Straight Line",
+    id: "fallback-phy-12-1",
+    name: "Electric Charges and Fields",
     subject: "Physics",
-    classLevel: "Class 11",
-    unit: "Kinematics",
-    questionsCount: 140,
-    pageCount: 15,
-    isFree: false,
-    description: "Displacement, velocity-time graphs, equations of motion, and motion under gravity problems.",
+    class_level: "Class 12",
+    order_index: 1,
+    isDefaultFallback: true,
+    topics: [
+      {
+        id: "fallback-phy-12-1-q",
+        title: "Questions",
+        sub_heading: "Chapter 1 • 250 Practice MCQs",
+        class_level: "Class 12",
+        subject: "Physics",
+        questions_count: 250,
+        page_count: 18,
+        is_free: true,
+      },
+      {
+        id: "fallback-phy-12-1-a",
+        title: "Answer Key & Solutions",
+        sub_heading: "Detailed numerical solutions",
+        class_level: "Class 12",
+        subject: "Physics",
+        questions_count: 250,
+        page_count: 16,
+        is_free: true,
+      },
+    ],
   },
   {
-    id: "phy-11-3",
-    chapterNumber: 3,
-    chapterTitle: "Laws of Motion",
-    subject: "Physics",
-    classLevel: "Class 11",
-    unit: "Laws of Motion",
-    questionsCount: 160,
-    pageCount: 18,
-    isFree: false,
-    description: "Newton's laws, friction, tension in strings, pulleys, banking of roads, and momentum conservation.",
-  },
-  {
-    id: "phy-11-4",
-    chapterNumber: 4,
-    chapterTitle: "Work, Energy and Power",
-    subject: "Physics",
-    classLevel: "Class 11",
-    unit: "Work, Energy & Power",
-    questionsCount: 150,
-    pageCount: 16,
-    isFree: false,
-    description: "Work-energy theorem, potential energy of springs, power, and elastic/inelastic collisions.",
-  },
-
-  // ─── PHYSICS CLASS 12 ───
-  {
-    id: "phy-12-1",
-    chapterNumber: 1,
-    chapterTitle: "Electric Charges and Fields",
-    subject: "Physics",
-    classLevel: "Class 12",
-    unit: "Electrostatics",
-    questionsCount: 140,
-    pageCount: 16,
-    isFree: true, // 1st Chapter Free
-    description: "Coulomb's Law, electric field lines, electric dipole, and Gauss's Law applications with diagrams.",
-  },
-  {
-    id: "phy-12-2",
-    chapterNumber: 2,
-    chapterTitle: "Current Electricity",
-    subject: "Physics",
-    classLevel: "Class 12",
-    unit: "Current Electricity",
-    questionsCount: 165,
-    pageCount: 18,
-    isFree: false,
-    description: "Ohm's law, drift velocity, resistivity, Kirchhoff's laws, and Wheatstone bridge problems.",
-  },
-  {
-    id: "phy-12-3",
-    chapterNumber: 3,
-    chapterTitle: "Moving Charges and Magnetism",
-    subject: "Physics",
-    classLevel: "Class 12",
-    unit: "Magnetic Effects of Current",
-    questionsCount: 150,
-    pageCount: 17,
-    isFree: false,
-    description: "Biot-Savart Law, Ampere's Circuital Law, Lorentz force, cyclotron, and torque on current loop.",
-  },
-
-  // ─── CHEMISTRY CLASS 11 ───
-  {
-    id: "chem-11-1",
-    chapterNumber: 1,
-    chapterTitle: "Some Basic Concepts of Chemistry",
+    id: "fallback-chem-11-1",
+    name: "Some Basic Concepts of Chemistry",
     subject: "Chemistry",
-    classLevel: "Class 11",
-    unit: "Physical Chemistry",
-    questionsCount: 130,
-    pageCount: 14,
-    isFree: true, // 1st Chapter Free
-    description: "Mole concept, molar mass, empirical & molecular formula, stoichiometry, and limiting reagent.",
+    class_level: "Class 11",
+    order_index: 1,
+    isDefaultFallback: true,
+    topics: [
+      {
+        id: "fallback-chem-11-1-q",
+        title: "Questions",
+        sub_heading: "Chapter 1 • 250 Practice MCQs",
+        class_level: "Class 11",
+        subject: "Chemistry",
+        questions_count: 250,
+        page_count: 14,
+        is_free: true,
+      },
+      {
+        id: "fallback-chem-11-1-a",
+        title: "Answer Key & Solutions",
+        sub_heading: "Step-by-step mole concept solutions",
+        class_level: "Class 11",
+        subject: "Chemistry",
+        questions_count: 250,
+        page_count: 12,
+        is_free: true,
+      },
+    ],
   },
   {
-    id: "chem-11-2",
-    chapterNumber: 2,
-    chapterTitle: "Structure of Atom",
+    id: "fallback-chem-12-1",
+    name: "Solutions",
     subject: "Chemistry",
-    classLevel: "Class 11",
-    unit: "Physical Chemistry",
-    questionsCount: 145,
-    pageCount: 16,
-    isFree: false,
-    description: "Bohr's model, de Broglie relation, Heisenberg's principle, and quantum numbers orbital shapes.",
-  },
-  {
-    id: "chem-11-3",
-    chapterNumber: 3,
-    chapterTitle: "Chemical Bonding and Molecular Structure",
-    subject: "Chemistry",
-    classLevel: "Class 11",
-    unit: "Inorganic Chemistry",
-    questionsCount: 180,
-    pageCount: 20,
-    isFree: false,
-    description: "VSEPR theory, hybridization, dipole moment, and Molecular Orbital Theory (MOT) bond orders.",
-  },
-
-  // ─── CHEMISTRY CLASS 12 ───
-  {
-    id: "chem-12-1",
-    chapterNumber: 1,
-    chapterTitle: "Solutions",
-    subject: "Chemistry",
-    classLevel: "Class 12",
-    unit: "Physical Chemistry",
-    questionsCount: 140,
-    pageCount: 15,
-    isFree: true, // 1st Chapter Free
-    description: "Raoult's law, colligative properties, van't Hoff factor, and ideal/non-ideal solutions calculations.",
-  },
-  {
-    id: "chem-12-2",
-    chapterNumber: 2,
-    chapterTitle: "Electrochemistry",
-    subject: "Chemistry",
-    classLevel: "Class 12",
-    unit: "Physical Chemistry",
-    questionsCount: 160,
-    pageCount: 18,
-    isFree: false,
-    description: "Nernst equation, Gibbs free energy, Kohlrausch's law, Faraday's electrolysis laws, and battery cells.",
-  },
-  {
-    id: "chem-12-3",
-    chapterNumber: 3,
-    chapterTitle: "Coordination Compounds",
-    subject: "Chemistry",
-    classLevel: "Class 12",
-    unit: "Inorganic Chemistry",
-    questionsCount: 170,
-    pageCount: 19,
-    isFree: false,
-    description: "IUPAC nomenclature, Werner's theory, Valence Bond Theory (VBT), and Crystal Field Theory (CFT).",
+    class_level: "Class 12",
+    order_index: 1,
+    isDefaultFallback: true,
+    topics: [
+      {
+        id: "fallback-chem-12-1-q",
+        title: "Questions",
+        sub_heading: "Chapter 1 • 250 Practice MCQs",
+        class_level: "Class 12",
+        subject: "Chemistry",
+        questions_count: 250,
+        page_count: 16,
+        is_free: true,
+      },
+      {
+        id: "fallback-chem-12-1-a",
+        title: "Answer Key & Solutions",
+        sub_heading: "Detailed solutions & formulas",
+        class_level: "Class 12",
+        subject: "Chemistry",
+        questions_count: 250,
+        page_count: 14,
+        is_free: true,
+      },
+    ],
   },
 ];
 
-function QuestionsContent() {
+function getDefaultThumb(subject: string) {
+  if (subject === "Physics") return "/neet_biology_study_desk.png";
+  if (subject === "Chemistry") return "/intro_biology_ecosystem.png";
+  return "/question_practice_matrix_3d.png";
+}
+
+function QuestionsPageContent() {
   const searchParams = useSearchParams();
   const initialSubjectParam = searchParams.get("subject");
-  const initialClassParam = searchParams.get("class");
-
-  const [selectedClass, setSelectedClass] = useState<"Class 11" | "Class 12">(
-    initialClassParam === "Class 12" ? "Class 12" : "Class 11"
-  );
-  const [selectedSubject, setSelectedSubject] = useState<"Biology" | "Physics" | "Chemistry">(
-    initialSubjectParam?.toLowerCase() === "physics"
+  const initialSubject: "Biology" | "Physics" | "Chemistry" =
+    initialSubjectParam === "Physics"
       ? "Physics"
-      : initialSubjectParam?.toLowerCase() === "chemistry"
+      : initialSubjectParam === "Chemistry"
       ? "Chemistry"
-      : "Biology"
-  );
+      : "Biology";
+
+  const [selectedClass, setSelectedClass] = useState<"Class 11" | "Class 12">("Class 11");
+  const [selectedSubject, setSelectedSubject] = useState<"Biology" | "Physics" | "Chemistry">(initialSubject);
   const [searchQuery, setSearchQuery] = useState("");
-  const [livePdfs, setLivePdfs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dbChapters, setDbChapters] = useState<ChapterGroup[]>([]);
+  const [unassignedPdfs, setUnassignedPdfs] = useState<TopicPDF[]>([]);
+  const [selectedChapter, setSelectedChapter] = useState<ChapterGroup | null>(null);
 
   useEffect(() => {
-    async function loadLiveQuestionPDFs() {
+    async function load() {
       try {
-        const res = await fetch("/api/public/pdfs", { cache: "no-store" });
+        setLoading(true);
+        const res = await fetch("/api/public/questions");
         const json = await res.json();
-        if (json.success && json.pdfs) {
-          const qPdfs = json.pdfs.filter(
-            (p: any) => p.note_type === "questions" || p.note_type === "test" || p.title.toLowerCase().includes("question")
+        if (json.success) {
+          setDbChapters(json.chapters || []);
+          const unassigned = (json.pdfs || []).filter(
+            (p: any) =>
+              !p.chapter_id &&
+              p.note_type !== "annotated_ncert" &&
+              (p.note_type === "chapter" ||
+                p.title?.toLowerCase().includes("question") ||
+                p.title?.toLowerCase().includes("mcq"))
           );
-          setLivePdfs(qPdfs);
+          setUnassignedPdfs(unassigned);
         }
-      } catch (err) {
-        console.error("Failed to fetch live question PDFs:", err);
+      } catch (e) {
+        console.error("Failed to fetch questions:", e);
+      } finally {
+        setLoading(false);
       }
     }
-    loadLiveQuestionPDFs();
+    load();
   }, []);
 
-  // Merge live PDFs with default structured syllabus
-  const combinedChapters = defaultSyllabus.map((ch) => {
-    const matched = livePdfs.find(
-      (p) =>
-        p.class_level === ch.classLevel &&
-        p.subject?.toLowerCase() === ch.subject.toLowerCase() &&
-        p.title.toLowerCase().includes(ch.chapterTitle.toLowerCase())
-    );
-    if (matched) {
-      return {
-        ...ch,
-        pdfId: matched.id,
-        isFree: matched.is_free,
-        thumbnailUrl: matched.thumbnail_url || ch.thumbnailUrl,
-        pageCount: matched.page_count || ch.pageCount,
-        questionsCount: matched.questions_count || ch.questionsCount,
-      };
-    }
-    return ch;
-  });
+  // Build chapter list for active Class & Subject
+  const liveForFilter = dbChapters.filter(
+    (ch) =>
+      ch.class_level === selectedClass &&
+      (ch.subject || "Biology").toLowerCase() === selectedSubject.toLowerCase()
+  );
 
-  // Filter according to Class & Subject
-  const filteredChapters = combinedChapters.filter((ch) => {
-    if (ch.classLevel !== selectedClass) return false;
-    if (ch.subject !== selectedSubject) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        ch.chapterTitle.toLowerCase().includes(q) ||
-        ch.unit.toLowerCase().includes(q) ||
-        ch.description.toLowerCase().includes(q)
-      );
-    }
-    return true;
+  // Merge any unassigned PDFs matching this class/subject as auto-grouped fallback cards if DB chapters empty
+  const matchingUnassigned = unassignedPdfs.filter(
+    (p) =>
+      p.class_level === selectedClass &&
+      (p.subject || "Biology").toLowerCase() === selectedSubject.toLowerCase()
+  );
+
+  const sourceChapters: ChapterGroup[] =
+    liveForFilter.length > 0
+      ? liveForFilter
+      : matchingUnassigned.length > 0
+      ? matchingUnassigned.map((p, idx) => ({
+          id: `unassigned-${p.id}`,
+          name: p.title,
+          subject: p.subject,
+          class_level: p.class_level,
+          order_index: idx + 1,
+          topics: [
+            {
+              id: p.id,
+              title: p.sub_heading || "Questions",
+              sub_heading: p.title,
+              class_level: p.class_level,
+              subject: p.subject,
+              questions_count: p.questions_count,
+              page_count: p.page_count,
+              is_free: p.is_free,
+              thumbnail_url: p.thumbnail_url,
+            },
+          ],
+        }))
+      : fallbackChapters.filter(
+          (ch) => ch.class_level === selectedClass && ch.subject === selectedSubject
+        );
+
+  const filteredChapters = sourceChapters.filter((ch) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      ch.name.toLowerCase().includes(q) ||
+      ch.topics.some((t) => t.title.toLowerCase().includes(q))
+    );
   });
 
   const getSubjectIcon = (sub: string) => {
@@ -430,185 +347,307 @@ function QuestionsContent() {
               Per Topic Questions
             </h1>
             <p className="text-gray-500 text-xs sm:text-sm">
-              Chapter-wise NEET question sets with 250+ questions per chapter. 1st chapter is free!
+              Select a chapter to explore its topics and practice PDFs.
             </p>
           </div>
 
-          {/* ═══ 2-LEVEL HIERARCHY SELECTOR ═══ */}
-          {/* Level 1: Class 11 / Class 12 */}
-          <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-xs mb-8 space-y-4">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-gray-100">
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Select Class:</span>
-                <div className="flex items-center p-1 rounded-xl bg-gray-100 border border-gray-200/80">
-                  {(["Class 11", "Class 12"] as const).map((cls) => (
+          {/* ═══ VIEW 1: SELECTED CHAPTER → TOPICS & PDFs ═══ */}
+          {selectedChapter ? (
+            <div className="space-y-6">
+              <div className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <button
+                    onClick={() => setSelectedChapter(null)}
+                    className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Chapters</span>
+                  </button>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-[#016737]/10 text-[#016737]">
+                        {selectedChapter.class_level} • {selectedChapter.subject}
+                      </span>
+                      <span className="text-[11px] font-bold text-gray-400">
+                        Chapter {selectedChapter.order_index}
+                      </span>
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-black text-[#111827] leading-tight">
+                      {selectedChapter.name}
+                    </h2>
+                  </div>
+                </div>
+
+                <span className="text-xs font-bold text-gray-500 bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-xl self-start sm:self-center">
+                  {selectedChapter.topics.length}{" "}
+                  {selectedChapter.topics.length === 1 ? "Topic" : "Topics"}
+                </span>
+              </div>
+
+              {selectedChapter.topics.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-gray-200 py-16 text-center space-y-2">
+                  <FolderOpen className="w-10 h-10 text-gray-300 mx-auto" />
+                  <p className="text-sm font-bold text-gray-700">
+                    Topics for this chapter are coming soon!
+                  </p>
+                  <button
+                    onClick={() => setSelectedChapter(null)}
+                    className="mt-2 px-4 py-2 rounded-xl bg-[#016737] text-white text-xs font-bold cursor-pointer"
+                  >
+                    ← Back to Chapters
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {selectedChapter.topics.map((topic, idx) => {
+                    const thumb = topic.thumbnail_url || getDefaultThumb(selectedChapter.subject);
+                    const readerHref = topic.id.startsWith("fallback-")
+                      ? `/secure-reader?title=${encodeURIComponent(selectedChapter.name)}&subject=${encodeURIComponent(selectedChapter.subject)}`
+                      : `/secure-reader?pdfId=${encodeURIComponent(topic.id)}&title=${encodeURIComponent(topic.title)}&subject=${encodeURIComponent(selectedChapter.subject)}`;
+
+                    return (
+                      <motion.div
+                        key={topic.id}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, delay: idx * 0.04 }}
+                        className="bg-white rounded-2xl border border-gray-200/90 shadow-xs hover:shadow-md hover:border-[#016737]/40 transition-all overflow-hidden flex flex-col justify-between group"
+                      >
+                        <div className="h-28 sm:h-32 w-full relative overflow-hidden bg-gray-100 shrink-0">
+                          <img
+                            src={thumb}
+                            alt={topic.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
+                          <div className="absolute top-2.5 left-2.5">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white">
+                              Topic {idx + 1}
+                            </span>
+                          </div>
+                          <div className="absolute top-2.5 right-2.5">
+                            {topic.is_free ? (
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#8BC43F] text-[#014d29]">
+                                Free
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-black/70 text-amber-300 flex items-center gap-1">
+                                <Lock className="w-3 h-3" />
+                                Plan
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="p-4 sm:p-5 flex flex-col justify-between flex-1 gap-4">
+                          <div>
+                            <h3 className="text-base font-bold text-gray-900 leading-snug group-hover:text-[#016737] transition-colors">
+                              {topic.title}
+                            </h3>
+                            {topic.sub_heading && (
+                              <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+                                {topic.sub_heading}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-2 mt-3 text-[11px] font-medium text-gray-500">
+                              {topic.questions_count ? (
+                                <span className="text-[#016737] font-bold">
+                                  {topic.questions_count} Qs
+                                </span>
+                              ) : null}
+                              {topic.questions_count && topic.page_count ? <span>•</span> : null}
+                              <span>{topic.page_count || 12} Pages PDF</span>
+                            </div>
+                          </div>
+
+                          {topic.is_free ? (
+                            <a
+                              href={readerHref}
+                              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-[#016737] hover:bg-[#014d29] text-white flex items-center justify-center gap-2 transition shadow-xs"
+                            >
+                              <BookOpen className="w-3.5 h-3.5" />
+                              <span>Read Free PDF ↗</span>
+                            </a>
+                          ) : (
+                            <a
+                              href="/#pricing"
+                              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-gray-900 hover:bg-black text-white flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Lock className="w-3.5 h-3.5 text-[#8BC43F]" />
+                              <span>Unlock with Plan</span>
+                            </a>
+                          )}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* ═══ VIEW 2: CHAPTERS DIRECTORY ═══ */
+            <>
+              {/* Filter Bar */}
+              <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-xs mb-8 space-y-4">
+                <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-gray-100">
+                  <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                      Select Class:
+                    </span>
+                    <div className="flex items-center p-1 rounded-xl bg-gray-100 border border-gray-200/80">
+                      {(["Class 11", "Class 12"] as const).map((cls) => (
+                        <button
+                          key={cls}
+                          onClick={() => setSelectedClass(cls)}
+                          className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                            selectedClass === cls
+                              ? "bg-[#016737] text-white shadow-xs font-black"
+                              : "text-gray-600 hover:text-gray-900"
+                          }`}
+                        >
+                          {cls}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="relative w-full md:w-72">
+                    <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search chapters or topics..."
+                      className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#016737] bg-gray-50/50"
+                    />
+                  </div>
+                </div>
+
+                {/* Subject Selector */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  <span className="text-xs font-bold text-gray-400 uppercase tracking-wider shrink-0 mr-1">
+                    Subject:
+                  </span>
+                  {(["Biology", "Physics", "Chemistry"] as const).map((sub) => (
                     <button
-                      key={cls}
-                      onClick={() => setSelectedClass(cls)}
-                      className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                        selectedClass === cls
-                          ? "bg-[#016737] text-white shadow-xs font-black"
-                          : "text-gray-600 hover:text-gray-900"
+                      key={sub}
+                      onClick={() => setSelectedSubject(sub)}
+                      className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all border shrink-0 cursor-pointer ${
+                        selectedSubject === sub
+                          ? "bg-gray-900 text-white border-gray-900 shadow-sm"
+                          : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
                       }`}
                     >
-                      {cls}
+                      {getSubjectIcon(sub)}
+                      <span>{sub}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Search Bar */}
-              <div className="relative w-full md:w-72">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search chapters or topics..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#016737]"
-                />
+              <div className="flex items-center justify-between mb-5 px-1">
+                <h2 className="text-lg sm:text-xl font-black text-[#016737]">
+                  {selectedClass} • {selectedSubject} Chapters ({filteredChapters.length})
+                </h2>
+                <span className="text-xs text-gray-500">Click any chapter to view its topics</span>
               </div>
-            </div>
 
-            {/* Level 2: Physics - Chemistry - Biology */}
-            <div className="flex items-center gap-2 overflow-x-auto pt-1">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-2 shrink-0">
-                Subject:
-              </span>
-              {(["Biology", "Physics", "Chemistry"] as const).map((subj) => (
-                <button
-                  key={subj}
-                  onClick={() => setSelectedSubject(subj)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    selectedSubject === subj
-                      ? "bg-gray-900 text-white shadow-sm font-black"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                  }`}
-                >
-                  {getSubjectIcon(subj)}
-                  <span>{subj}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* ═══ CHAPTERS & QUESTION PDF CARDS ═══ */}
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-gray-900">
-              {selectedClass} • {selectedSubject} Chapters ({filteredChapters.length})
-            </h2>
-            <span className="text-xs text-gray-500">
-              Showing chapter-wise question PDF sets
-            </span>
-          </div>
-
-          {filteredChapters.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-3xl border border-gray-200">
-              <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-gray-800">No chapters found</h3>
-              <p className="text-xs text-gray-500 mt-1">Try resetting your search query.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredChapters.map((ch, idx) => (
-                <motion.div
-                  key={ch.id}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: idx * 0.03 }}
-                  className="bg-white rounded-2xl border border-gray-200/90 shadow-xs hover:shadow-md hover:border-[#016737]/40 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
-                >
-                  {/* ═══ SMALL THUMBNAIL IMAGE BANNER AT TOP ═══ */}
-                  <div className="h-28 sm:h-32 w-full relative overflow-hidden bg-gradient-to-br from-[#016737]/10 via-[#8BC43F]/15 to-emerald-100 shrink-0">
-                    <img
-                      src={
-                        ch.thumbnailUrl ||
-                        (ch.subject === "Biology"
-                          ? "/question_practice_matrix_3d.png"
-                          : ch.subject === "Physics"
-                          ? "/neet_biology_study_desk.png"
-                          : "/intro_biology_ecosystem.png")
-                      }
-                      alt={ch.chapterTitle}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
-
-                    {/* Status badges overlaid on image */}
-                    <div className="absolute top-2.5 left-2.5">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white border border-white/20">
-                        Ch {ch.chapterNumber} • {ch.unit}
-                      </span>
-                    </div>
-
-                    <div className="absolute top-2.5 right-2.5">
-                      {ch.isFree ? (
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#8BC43F] text-[#014d29] shadow-xs">
-                          Free Sample
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-amber-300 border border-amber-400/30 flex items-center gap-1 shadow-xs">
-                          <Lock className="w-3 h-3 text-amber-400" />
-                          Pass
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="absolute bottom-2 right-2.5">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white/95 flex items-center gap-1">
-                        <FileText className="w-3 h-3 text-[#8BC43F]" />
-                        {ch.questionsCount}+ MCQs
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-4 sm:p-5 flex flex-col justify-between flex-1">
-                    <div>
-                      {/* Chapter Title */}
-                      <h3 className="text-base font-bold text-gray-900 leading-snug line-clamp-2 mb-2 group-hover:text-[#016737] transition-colors">
-                        {ch.chapterTitle}
-                      </h3>
-
-                      <p className="text-xs text-gray-500 leading-relaxed line-clamp-2 mb-4">
-                        {ch.description}
-                      </p>
-
-                      {/* Specs Pill */}
-                      <div className="flex items-center justify-between py-2 px-3 rounded-xl bg-gray-50 text-[11px] text-gray-600 font-medium mb-4">
-                        <span className="font-bold text-[#016737]">{ch.questionsCount}+ Practice MCQs</span>
-                        <span className="text-gray-400">•</span>
-                        <span>{ch.pageCount} Pages PDF</span>
-                      </div>
-                    </div>
-
-                    {/* Action Button */}
-                    <div>
-                      {ch.isFree ? (
-                        <a
-                          href={
-                            ch.pdfId
-                              ? `/secure-reader?pdfId=${encodeURIComponent(ch.pdfId)}&title=${encodeURIComponent(ch.chapterTitle)}`
-                              : `/secure-reader?title=${encodeURIComponent(ch.chapterTitle)}&subject=${encodeURIComponent(ch.subject)}`
-                          }
-                          className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-[#016737] hover:bg-[#014d29] text-white flex items-center justify-center gap-2 transition duration-200 shadow-xs cursor-pointer"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          <span>Read Free Question PDF ↗</span>
-                        </a>
-                      ) : (
-                      <a
-                        href="/#pricing"
-                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-gray-900 hover:bg-black text-white flex items-center justify-center gap-1.5 transition duration-200 cursor-pointer"
-                      >
-                        <Lock className="w-3.5 h-3.5 text-[#8BC43F]" />
-                        <span>Unlock with Subscription Pass</span>
-                      </a>
-                    )}
-                  </div>
+              {loading ? (
+                <div className="py-16 text-center text-xs font-bold text-gray-500 flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#016737]" />
+                  Loading chapters...
                 </div>
-              </motion.div>
-              ))}
-            </div>
+              ) : filteredChapters.length === 0 ? (
+                <div className="text-center py-16 bg-white rounded-3xl border border-gray-200">
+                  <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                  <h3 className="text-base font-bold text-gray-800">No chapters found</h3>
+                  <p className="text-xs text-gray-500 mt-1">Try resetting your search query.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {filteredChapters.map((ch, idx) => {
+                    const hasFreeTopic = ch.topics.some((t) => t.is_free);
+                    const coverThumb =
+                      ch.topics.find((t) => t.thumbnail_url)?.thumbnail_url ||
+                      getDefaultThumb(ch.subject);
+
+                    return (
+                      <motion.button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedChapter(ch);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        initial={{ opacity: 0, y: 15 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, delay: idx * 0.03 }}
+                        className="text-left bg-white rounded-2xl border border-gray-200/90 shadow-xs hover:shadow-md hover:border-[#016737]/50 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
+                      >
+                        {/* Thumbnail Banner */}
+                        <div className="h-28 sm:h-32 w-full relative overflow-hidden bg-gradient-to-br from-[#016737]/10 via-[#8BC43F]/15 to-emerald-100 shrink-0">
+                          <img
+                            src={coverThumb}
+                            alt={ch.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
+                          <div className="absolute top-2.5 left-2.5">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white border border-white/20">
+                              Ch {ch.order_index}
+                            </span>
+                          </div>
+                          {hasFreeTopic && (
+                            <div className="absolute top-2.5 right-2.5">
+                              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#8BC43F] text-[#014d29]">
+                                Free Inside
+                              </span>
+                            </div>
+                          )}
+                          <div className="absolute bottom-2 right-2.5">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white/95 flex items-center gap-1">
+                              <FolderOpen className="w-3 h-3 text-[#8BC43F]" />
+                              {ch.topics.length} {ch.topics.length === 1 ? "Topic" : "Topics"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Card Body */}
+                        <div className="p-4 sm:p-5 flex flex-col justify-between flex-1 w-full gap-3">
+                          <div>
+                            <h3 className="text-base font-bold text-gray-900 leading-snug line-clamp-2 group-hover:text-[#016737] transition-colors">
+                              {ch.name}
+                            </h3>
+                            {ch.topics.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 mt-2.5">
+                                {ch.topics.slice(0, 3).map((t) => (
+                                  <span
+                                    key={t.id}
+                                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 line-clamp-1"
+                                  >
+                                    {t.title}
+                                  </span>
+                                ))}
+                                {ch.topics.length > 3 && (
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-gray-100 text-gray-500">
+                                    +{ch.topics.length - 3} more
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-[#016737]">
+                            <span>Open Topics</span>
+                            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                          </div>
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
       </main>
@@ -623,12 +662,12 @@ export default function QuestionsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FDFEFD] flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-2 border-[#016737] border-t-transparent animate-spin" />
+        <div className="min-h-screen flex items-center justify-center bg-white text-[#016737] font-bold text-sm">
+          Loading Questions...
         </div>
       }
     >
-      <QuestionsContent />
+      <QuestionsPageContent />
     </Suspense>
   );
 }

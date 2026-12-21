@@ -106,29 +106,70 @@ export default function AdminPYPsPage() {
 
     try {
       setUploading(true);
-      const formData = new FormData();
-      formData.append("title", title.trim());
-      formData.append("noteType", "pyp");
-      formData.append("targetSection", "pyp");
-      formData.append("classLevel", "NEET Special");
-      formData.append("subject", sectionType === "Full NEET Paper" ? "Biology" : sectionType);
-      formData.append("unit", `NEET ${examYear} Solved Paper`);
-      formData.append("subHeading", `NEET ${examYear} • ${sectionType}`);
-      formData.append("yearsCovered", examYear);
-      formData.append("questionsCount", questionsCount);
-      formData.append("totalMarks", totalMarks);
-      formData.append("durationMinutes", durationMinutes);
-      formData.append("isFree", String(isFree));
-      formData.append("isRecent", String(isRecent));
-      formData.append("price", isFree ? "0" : "299");
-      formData.append("pdfFile", pdfFile);
+      // 1. Direct signed URL upload for thumbnail (if selected)
+      let thumbnailUrl = "/neet_biology_study_desk.png";
       if (thumbnailFile) {
-        formData.append("thumbnailFile", thumbnailFile);
+        const tUrlRes = await fetch("/api/admin/create-upload-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: thumbnailFile.name, bucket: "pdf-thumbnails" }),
+        });
+        const tUrlJson = await tUrlRes.json();
+        if (!tUrlRes.ok || !tUrlJson.success || !tUrlJson.signedUrl) {
+          throw new Error(tUrlJson.error || "Failed to prepare thumbnail upload.");
+        }
+        const tPut = await fetch(tUrlJson.signedUrl, {
+          method: "PUT",
+          headers: { "Content-Type": thumbnailFile.type || "image/png" },
+          body: thumbnailFile,
+        });
+        if (!tPut.ok) {
+          throw new Error(`Thumbnail upload failed (HTTP ${tPut.status}).`);
+        }
+        thumbnailUrl = tUrlJson.publicUrl;
       }
 
+      // 2. Direct signed URL upload for PDF (supports large PDFs beyond 4.5MB)
+      const pUrlRes = await fetch("/api/admin/create-upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: pdfFile.name, bucket: "pdf-files" }),
+      });
+      const pUrlJson = await pUrlRes.json();
+      if (!pUrlRes.ok || !pUrlJson.success || !pUrlJson.signedUrl) {
+        throw new Error(pUrlJson.error || "Failed to prepare PDF upload.");
+      }
+      const pPut = await fetch(pUrlJson.signedUrl, {
+        method: "PUT",
+        headers: { "Content-Type": pdfFile.type || "application/pdf" },
+        body: pdfFile,
+      });
+      if (!pPut.ok) {
+        throw new Error(`PDF upload failed (HTTP ${pPut.status}).`);
+      }
+
+      // 3. Save DB record
       const res = await fetch("/api/admin/upload-pdf", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          noteType: "pyp",
+          targetSection: "pyp",
+          classLevel: "NEET Special",
+          subject: sectionType === "Full NEET Paper" ? "Biology" : sectionType,
+          unit: `NEET ${examYear} Solved Paper`,
+          subHeading: `NEET ${examYear} • ${sectionType}`,
+          yearsCovered: examYear,
+          questionsCount: Number(questionsCount || 200),
+          totalMarks: Number(totalMarks || 720),
+          durationMinutes: Number(durationMinutes || 200),
+          isFree,
+          isRecent,
+          price: isFree ? 0 : 299,
+          thumbnailUrl,
+          filePath: pUrlJson.path,
+        }),
       });
 
       const data = await res.json();
